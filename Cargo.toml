@@ -14,8 +14,10 @@ members = [
     "crates/media-webrtc",
     "crates/media-api",
     "crates/media-record",
+    "crates/iot-codec",
     "apps/sip-server",
     "apps/media-server",
+    "apps/iot-server",
 ]
 
 [workspace.package]
