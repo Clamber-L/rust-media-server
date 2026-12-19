@@ -16,6 +16,7 @@ members = [
     "crates/media-record",
     "apps/sip-server",
     "apps/media-server",
+    "apps/iot-server",
 ]
 
 [workspace.package]
