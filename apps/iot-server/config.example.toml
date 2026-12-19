@@ -1,0 +1,27 @@
+# iot-server 配置示例
+# 复制此文件为 config.toml 并修改实际值
+
+instance_id = "iot-1"
+http_bind = "0.0.0.0:8080"
+advertise_addr = "10.0.0.12:8080"
+api_token = "your-api-token-here"
+internal_token = "your-internal-token-here"
+
+[mysql]
+url = "mysql://user:password@localhost:3306/iot_server"
+
+[kafka]
+brokers = "localhost:9092"
+error_topic = "iot.error"
+event_topic = "iot.event"
+
+[redis]
+url = "redis://localhost:6379"
+
+[mqtt]
+host = "localhost"
+port = 1883
+username = "iot-server"
+password = "password"
+client_id_prefix = "iot-server"
+share_group = "iot-server"

@@ -1,0 +1,10 @@
+# 配置文件
+config.toml
+*.local.toml
+
+# 日志
+*.log
+logs/
+
+# 数据
+data/
