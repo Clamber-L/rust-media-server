@@ -54,15 +54,26 @@ impl WebError {
 
 impl IntoResponse for WebError {
     fn into_response(self) -> Response {
-        // 记录错误日志
+        // 记录错误日志 - 所有错误都应该被记录
         match &self {
+            WebError::ValidationError(msg) => {
+                tracing::warn!("Validation error: {}", msg);
+            }
+            WebError::BadRequest(msg) => {
+                tracing::warn!("Bad request: {}", msg);
+            }
+            WebError::NotFound(msg) => {
+                tracing::info!("Not found: {}", msg);
+            }
+            WebError::Conflict(msg) => {
+                tracing::warn!("Conflict: {}", msg);
+            }
             WebError::InternalError(msg) => {
                 tracing::error!("Internal error: {}", msg);
             }
             WebError::DatabaseError(e) => {
                 tracing::error!("Database error: {:?}", e);
             }
-            _ => {}
         }
 
         let status = self.status_code();

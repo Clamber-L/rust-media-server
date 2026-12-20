@@ -4,7 +4,6 @@ use axum::{
 };
 use serde::de::DeserializeOwned;
 use std::future::Future;
-use std::pin::Pin;
 use validator::Validate;
 
 use crate::error::WebError;
@@ -66,7 +65,6 @@ where
         req: Request,
         state: &S,
     ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
-        let state = state.clone();
         async move {
             // 先解析 JSON
             let Json(value) = Json::<T>::from_request(req, &state)
@@ -93,7 +91,6 @@ where
         req: Request,
         state: &S,
     ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
-        let state = state.clone();
         async move {
             // 先解析 Query
             let Query(value) = Query::<T>::from_request(req, &state)

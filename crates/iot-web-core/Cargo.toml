@@ -25,3 +25,5 @@ thiserror = { workspace = true }
 
 # 日志
 tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-appender = { workspace = true }

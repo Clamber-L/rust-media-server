@@ -66,7 +66,7 @@ export class ProtocolService {
     static async list(params?: ProtocolListParams): Promise<PagedResponse<Protocol>> {
         try {
             return await api.get<PagedResponse<Protocol>>({
-                url: '/api/v1/protocols',
+                url: '/protocols',
                 params,
             });
         } catch (error) {
@@ -81,7 +81,7 @@ export class ProtocolService {
     static async get(id: number): Promise<Protocol> {
         try {
             return await api.get<Protocol>({
-                url: `/api/v1/protocols/${id}`,
+                url: `/protocols/${id}`,
             });
         } catch (error) {
             console.error('[ProtocolService] Get failed:', error);
@@ -95,7 +95,7 @@ export class ProtocolService {
     static async getByCode(code: string): Promise<Protocol> {
         try {
             return await api.get<Protocol>({
-                url: `/api/v1/protocols/by-code/${code}`,
+                url: `/protocols/by-code/${code}`,
             });
         } catch (error) {
             console.error('[ProtocolService] Get by code failed:', error);
@@ -109,7 +109,7 @@ export class ProtocolService {
     static async create(params: CreateProtocolParams): Promise<Protocol> {
         try {
             return await api.post<Protocol>({
-                url: '/api/v1/protocols',
+                url: '/protocols',
                 data: params,
             });
         } catch (error) {
@@ -124,7 +124,7 @@ export class ProtocolService {
     static async update(id: number, params: UpdateProtocolParams): Promise<Protocol> {
         try {
             return await api.put<Protocol>({
-                url: `/api/v1/protocols/${id}`,
+                url: `/protocols/${id}`,
                 data: params,
             });
         } catch (error) {
@@ -139,7 +139,7 @@ export class ProtocolService {
     static async delete(id: number): Promise<void> {
         try {
             await api.delete({
-                url: `/api/v1/protocols/${id}`,
+                url: `/protocols/${id}`,
             });
         } catch (error) {
             console.error('[ProtocolService] Delete failed:', error);
@@ -153,7 +153,7 @@ export class ProtocolService {
     static async toggleEnabled(id: number, enabled: boolean): Promise<Protocol> {
         try {
             return await api.patch<Protocol>({
-                url: `/api/v1/protocols/${id}/enabled`,
+                url: `/protocols/${id}/enabled`,
                 data: { enabled },
             });
         } catch (error) {

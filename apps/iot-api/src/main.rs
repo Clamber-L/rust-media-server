@@ -6,21 +6,17 @@ mod models;
 mod routes;
 
 use anyhow::Result;
-use axum::Router;
+use axum::{middleware, Router};
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use iot_web_core::{logger_subscribe, request_logger};
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // 初始化日志
-    tracing_subscriber::registry()
-        .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "iot_api=debug,tower_http=debug".into()),
-        )
-        .with(tracing_subscriber::fmt::layer())
-        .init();
+    // 初始化日志模块
+    // 注意: guards 必须在整个程序生命周期内保持活跃
+    // 如果 guards 被 drop,非阻塞日志写入线程会关闭,后续日志将丢失
+    let _guards = logger_subscribe("iot-api");
 
     // 加载配置
     let config = config::Config::load()?;
@@ -44,6 +40,7 @@ async fn main() -> Result<()> {
     let app = Router::new()
         .nest("/api/v1", routes::api_routes())
         .layer(cors)
+        .layer(middleware::from_fn(request_logger))  // 添加请求日志中间件
         .with_state(pool);
 
     // 启动服务器
