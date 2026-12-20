@@ -8,6 +8,7 @@
       <sourceFolder url="file://$MODULE_DIR$/apps/sip-server/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/gb28181/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/iot-codec/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iot-web-core/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/iot-web/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/media-api/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/media-common/src" isTestSource="false" />

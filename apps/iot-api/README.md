@@ -1,4 +1,4 @@
-# iot-config-api - 协议配置管理服务
+# iot-api - IoT 配置管理服务
 
 物联网协议配置管理的后端 API 服务。
 
@@ -15,7 +15,7 @@ cp config.example.toml config.toml
 vim config.toml
 
 # 运行
-cargo run --release
+cargo run --package iot-api --release
 ```
 
 ## 文档

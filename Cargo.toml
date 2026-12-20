@@ -28,7 +28,7 @@ members = [
     "apps/sip-server",
     "apps/media-server",
     "apps/iot-server",
-    "apps/iot-config-api",
+    "apps/iot-api",
 ]
 
 [workspace.package]
@@ -73,11 +73,11 @@ tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 
 # 数据库 (Database)
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql", "chrono"] }
-sea-orm = { version = "1.1", features = ["sqlx-mysql", "runtime-tokio-rustls", "macros"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio-rustls", "mysql", "chrono"] }
+sea-orm = { version = "2.0.4", features = ["sqlx-mysql", "runtime-tokio-rustls", "macros"] }
 
 # Redis
-redis = { version = "0.25", features = ["tokio-comp", "tokio-native-tls-comp"] }
+redis = { version = "1.8.5", features = ["tokio-comp", "tokio-native-tls-comp"] }
 
 # 日志 (Logging)
 tracing = "0.1"
@@ -92,7 +92,7 @@ chrono = { version = "0.4", features = ["serde"] }
 bytes = "1.9"
 dashmap = "6.1"
 lazy_static = "1.5"
-rand = "0.9"
+rand = "0.10.5"
 
 [profile.dev]
 opt-level = 0

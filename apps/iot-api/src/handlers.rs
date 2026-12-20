@@ -8,17 +8,14 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use iot_web_core::PagedResponse;
+use iot_web_core::{PagedResponse, Validated};
 use sqlx::Row;
-use validator::Validate;
 
 /// 获取协议列表（分页）
 pub async fn list_protocols(
     State(pool): State<DbPool>,
-    Query(query): Query<ProtocolQuery>,
+    Validated(Query(query)): Validated<Query<ProtocolQuery>>,
 ) -> ApiResult<Json<ApiResponse<ProtocolPagedResponse>>> {
-    // 手动校验
-    query.validate().map_err(ApiError::from)?;
     let page = query.page.unwrap_or(1).max(1);
     let page_size = query.page_size.unwrap_or(20).min(100);
     let offset = (page - 1) * page_size;
@@ -115,10 +112,8 @@ pub async fn get_protocol_by_code(
 /// 创建协议
 pub async fn create_protocol(
     State(pool): State<DbPool>,
-    Json(req): Json<CreateProtocolRequest>,
+    Validated(Json(req)): Validated<Json<CreateProtocolRequest>>,
 ) -> ApiResult<Json<ApiResponse<Protocol>>> {
-    // 参数校验
-    req.validate().map_err(ApiError::from)?;
     // 检查 code 是否已存在
     let existing = sqlx::query("SELECT id FROM iot_protocol WHERE code = ?")
         .bind(&req.code)
@@ -155,10 +150,8 @@ pub async fn create_protocol(
 pub async fn update_protocol(
     State(pool): State<DbPool>,
     Path(id): Path<i64>,
-    Json(req): Json<UpdateProtocolRequest>,
+    Validated(Json(req)): Validated<Json<UpdateProtocolRequest>>,
 ) -> ApiResult<Json<ApiResponse<Protocol>>> {
-    // 参数校验
-    req.validate().map_err(ApiError::from)?;
     // 检查协议是否存在
     let _ = get_protocol(State(pool.clone()), Path(id)).await?;
 

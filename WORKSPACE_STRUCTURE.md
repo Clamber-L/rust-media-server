@@ -26,7 +26,7 @@ rust-media-server/
 │   ├── sip-server/         # SIP 服务器
 │   ├── media-server/       # 媒体服务器
 │   ├── iot-server/         # IoT 设备接入服务器
-│   └── iot-config-api/     # IoT 配置管理 API
+│   └── iot-api/            # IoT 配置管理 API
 └── apps/docs/文档/          # 项目文档
     ├── README.md           # 文档索引
     ├── 前端开发文档.md      # 前端完整文档
@@ -44,9 +44,7 @@ rust-media-server/
 - **IoT 核心库 (IoT Core Libraries)**: IoT 设备相关功能
 - **功能库 (Feature Libraries)**: 特定功能实现
 
-### 2. Apps 组织
-
-应用服务层，每个服务是一个独立的可执行程序：
+apps/                   # 应用服务层，每个服务是一个独立的可执行程序：
 
 - 依赖 crates 中的库
 - 提供特定的业务功能
@@ -183,6 +181,7 @@ cargo build --workspace
 
 # 运行特定应用
 cargo run --package iot-server
+cargo run --package iot-api
 
 # 测试整个 workspace
 cargo test --workspace
