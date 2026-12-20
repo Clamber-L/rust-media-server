@@ -20,7 +20,7 @@ anyhow = { workspace = true }
 thiserror = { workspace = true }
 
 # 异步运行时
-tokio-util = { version = "0.7", features = ["codec"] }
+tokio-util = { workspace = true }
 bytes = { workspace = true }
 
 # HTTP 框架
@@ -29,7 +29,7 @@ tower = { workspace = true }
 tower-http = { workspace = true }
 
 # HTTP 客户端（实例间转发）
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { workspace = true }
 
 # 数据库
 sqlx = { workspace = true }
@@ -42,20 +42,20 @@ sqlx = { workspace = true }
 redis = { workspace = true }
 
 # MQTT 客户端
-rumqttc = "0.24"
+rumqttc = { workspace = true }
 
 # 配置
-config = "0.14"
+config = { workspace = true }
 toml = { workspace = true }
 
 # 日志和指标
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
-metrics = "0.24"
-metrics-exporter-prometheus = "0.16"
+metrics = { workspace = true }
+metrics-exporter-prometheus = { workspace = true }
 
 # ID 生成
-ulid = { version = "1.1", features = ["serde"] }
+ulid = { workspace = true }
 
 # 时间
 chrono = { workspace = true }

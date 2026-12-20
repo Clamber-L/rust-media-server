@@ -12,7 +12,7 @@ pub struct Connection {
 
 impl Connection {
     pub fn new(stream: TcpStream, protocol: Arc<CompiledProtocol>) -> Self {
-        let conn_id = ulid::Ulid::new().to_string();
+        let conn_id = ulid::Ulid::generate().to_string();
         Self {
             stream,
             protocol,

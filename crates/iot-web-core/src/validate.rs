@@ -1,9 +1,10 @@
 use axum::{
-    async_trait,
     extract::{FromRequest, Query, Request},
     Json,
 };
 use serde::de::DeserializeOwned;
+use std::future::Future;
+use std::pin::Pin;
 use validator::Validate;
 
 use crate::error::WebError;
@@ -54,7 +55,6 @@ use crate::error::WebError;
 pub struct Validated<T>(pub T);
 
 // JSON 校验
-#[async_trait]
 impl<S, T> FromRequest<S> for Validated<Json<T>>
 where
     T: DeserializeOwned + Validate,
@@ -62,37 +62,48 @@ where
 {
     type Rejection = WebError;
 
-    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
-        // 先解析 JSON
-        let Json(value) = Json::<T>::from_request(req, state)
-            .await
-            .map_err(|e| WebError::BadRequest(format!("JSON 解析失败: {}", e)))?;
+    fn from_request(
+        req: Request,
+        state: &S,
+    ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
+        let state = state.clone();
+        async move {
+            // 先解析 JSON
+            let Json(value) = Json::<T>::from_request(req, &state)
+                .await
+                .map_err(|e| WebError::BadRequest(format!("JSON 解析失败: {}", e)))?;
 
-        // 校验参数
-        value.validate().map_err(WebError::from)?;
+            // 校验参数
+            value.validate().map_err(WebError::from)?;
 
-        Ok(Validated(Json(value)))
+            Ok(Validated(Json(value)))
+        }
     }
 }
 
 // Query 校验
-#[async_trait]
 impl<S, T> FromRequest<S> for Validated<Query<T>>
 where
-    T: DeserializeOwned + Validate,
+    T: DeserializeOwned + Validate + Send,
     S: Send + Sync,
 {
     type Rejection = WebError;
 
-    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
-        // 先解析 Query
-        let Query(value) = Query::<T>::from_request(req, state)
-            .await
-            .map_err(|e| WebError::BadRequest(format!("Query 参数解析失败: {}", e)))?;
+    fn from_request(
+        req: Request,
+        state: &S,
+    ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
+        let state = state.clone();
+        async move {
+            // 先解析 Query
+            let Query(value) = Query::<T>::from_request(req, &state)
+                .await
+                .map_err(|e| WebError::BadRequest(format!("Query 参数解析失败: {}", e)))?;
 
-        // 校验参数
-        value.validate().map_err(WebError::from)?;
+            // 校验参数
+            value.validate().map_err(WebError::from)?;
 
-        Ok(Validated(Query(value)))
+            Ok(Validated(Query(value)))
+        }
     }
 }

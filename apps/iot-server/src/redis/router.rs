@@ -91,7 +91,7 @@ impl RedisRouter {
         redis::Script::new(script)
             .key(&key)
             .arg(conn_id)
-            .invoke_async::<_, i32>(&mut self.conn)
+            .invoke_async::<i32>(&mut self.conn)
             .await?;
 
         Ok(())
