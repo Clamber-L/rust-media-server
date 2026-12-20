@@ -10,6 +10,9 @@ export const ROUTES = {
     // 主要布局
     LAYOUT: '/',
 
+    // 工作台
+    DASHBOARD: '/dashboard',
+
     // 协议管理
     PROTOCOLS: '/protocols',
     PROTOCOL_LIST: '/protocols/list',

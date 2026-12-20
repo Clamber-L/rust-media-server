@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Space, message, Form, Input, Select, Switch, InputNumber, Divider, Collapse } from 'antd';
+import { Card, Button, Space, message, Form, Input, Select, Switch, InputNumber, Collapse, Spin, Divider } from 'antd';
 import { SaveOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons';
-import { useState } from 'react';
-import FieldEditor from '@/components/protocol/FieldEditor';
+import { useState, useEffect } from 'react';
+import FieldEditor from '@/components/protocol/field-editor';
 import ByteReplaceEditor from '@/components/protocol/ByteReplaceEditor';
+import { protocolApi } from '@/api/protocolApi';
 
 const ProtocolEdit = () => {
     const { id } = useParams();
@@ -11,27 +12,99 @@ const ProtocolEdit = () => {
     const isCreate = !id;
     const [form] = Form.useForm();
     const [transport, setTransport] = useState<'tcp' | 'mqtt'>('tcp');
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    // 加载协议数据
+    useEffect(() => {
+        if (!isCreate && id) {
+            loadProtocol(parseInt(id));
+        }
+    }, [id, isCreate]);
+
+    const loadProtocol = async (protocolId: number) => {
+        setLoading(true);
+        try {
+            const protocol = await protocolApi.get(protocolId);
+
+            // 设置表单值
+            form.setFieldsValue({
+                code: protocol.code,
+                name: protocol.name,
+                transport: protocol.transport,
+                enabled: protocol.enabled,
+                ...protocol.definition,
+            });
+
+            setTransport(protocol.transport);
+        } catch (error: any) {
+            message.error('加载协议失败: ' + (error.message || '未知错误'));
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleSave = async () => {
         try {
+            setSaving(true);
             const values = await form.validateFields();
-            console.log('保存协议:', values);
-            // TODO: 调用真实 API
-            message.success('保存成功');
-        } catch (error) {
-            message.error('请检查表单内容');
+
+            // 构造协议数据
+            const protocolData = {
+                code: values.code,
+                name: values.name,
+                transport: values.transport,
+                enabled: values.enabled,
+                definition: {
+                    transport: buildTransportConfig(values),
+                    frame: values.frame || [],
+                    identity: values.identity || {},
+                    checksum: values.checksum,
+                    kafka_topic: values.kafka_topic,
+                    byte_replace_rules: values.byte_replace_rules,
+                    replies: {},
+                    rules: [],
+                },
+            };
+
+            if (isCreate) {
+                await protocolApi.create(protocolData);
+                message.success('创建成功');
+            } else {
+                await protocolApi.update(parseInt(id!), protocolData);
+                message.success('保存成功');
+            }
+        } catch (error: any) {
+            if (error.errorFields) {
+                message.error('请检查表单内容');
+            } else {
+                message.error('保存失败: ' + (error.message || '未知错误'));
+            }
+        } finally {
+            setSaving(false);
         }
     };
 
     const handleSaveAndExit = async () => {
-        try {
-            const values = await form.validateFields();
-            console.log('保存并退出:', values);
-            // TODO: 调用真实 API
-            message.success('保存成功');
-            navigate('/protocols/list');
-        } catch (error) {
-            message.error('请检查表单内容');
+        await handleSave();
+        navigate('/protocols/protocols-list');
+    };
+
+    const buildTransportConfig = (values: any) => {
+        if (values.transport === 'tcp') {
+            return {
+                type: 'tcp',
+                port: values.tcp_port || 9001,
+                framing: values.framing || { mode: 'fixed', length: 32 },
+                idle_timeout_secs: values.tcp_idle_timeout || 300,
+            };
+        } else {
+            return {
+                type: 'mqtt',
+                subscribe: values.mqtt_subscribe,
+                qos: values.mqtt_qos || 1,
+                payload: 'binary',
+            };
         }
     };
 
@@ -73,7 +146,13 @@ const ProtocolEdit = () => {
 
     return (
         <div className="w-full">
-            {/* 顶部操作栏 */}
+            {loading ? (
+                <div className="flex items-center justify-center py-20">
+                    <Spin size="large" tip="加载中..." />
+                </div>
+            ) : (
+                <>
+                    {/* 顶部操作栏 */}
             <div className="flex items-center justify-end mb-4">
                 <Space>
                     <Button
@@ -92,6 +171,7 @@ const ProtocolEdit = () => {
                         type="default"
                         icon={<SaveOutlined />}
                         onClick={handleSave}
+                        loading={saving}
                     >
                         保存
                     </Button>
@@ -99,6 +179,7 @@ const ProtocolEdit = () => {
                         type="primary"
                         icon={<SaveOutlined />}
                         onClick={handleSaveAndExit}
+                        loading={saving}
                     >
                         保存并退出
                     </Button>
@@ -206,6 +287,34 @@ const ProtocolEdit = () => {
                     </Form.Item>
                 </Card>
 
+                {/* 身份字段映射 */}
+                <Card className="mb-4" bodyStyle={{ padding: '12px 16px' }} title="身份字段映射">
+                    <div className="grid grid-cols-2 gap-3">
+                        <Form.Item
+                            label="设备 ID 字段"
+                            name={['identity', 'device_id']}
+                            rules={[{ required: true, message: '请输入设备 ID 字段路径' }]}
+                            tooltip="从解码结果中提取设备 ID 的字段路径，如：device_id 或 src_addr"
+                            className="mb-0"
+                        >
+                            <Input placeholder="device_id" />
+                        </Form.Item>
+
+                        <Form.Item
+                            label="流水号字段"
+                            name={['identity', 'seq']}
+                            rules={[{ required: true, message: '请输入流水号字段路径' }]}
+                            tooltip="从解码结果中提取流水号的字段路径，如：seq"
+                            className="mb-0"
+                        >
+                            <Input placeholder="seq" />
+                        </Form.Item>
+                    </div>
+                    <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded text-xs text-gray-600 dark:text-gray-400">
+                        💡 <strong>消息路由字段</strong>：在上方字段定义中，编辑字段时勾选"命令字字段"或"消息类型字段"来标记用于消息路由的字段
+                    </div>
+                </Card>
+
                 <Card bodyStyle={{ padding: '8px 16px' }}>
                     <Collapse
                         ghost
@@ -242,6 +351,8 @@ const ProtocolEdit = () => {
                     />
                 </Card>
             </Form>
+                </>
+            )}
         </div>
     );
 };

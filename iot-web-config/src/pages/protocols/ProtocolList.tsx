@@ -1,31 +1,74 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, Table, Space, Tag, Popconfirm, message } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Button, Table, Space, Tag, Popconfirm, message, Input, Select, Switch } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-
-interface Protocol {
-    id: number;
-    code: string;
-    name: string;
-    transport: 'tcp' | 'mqtt';
-    enabled: boolean;
-    updated_at: string;
-}
+import { useState, useEffect } from 'react';
+import { protocolApi } from '@/api/protocolApi';
+import type { Protocol } from '@/api/protocolApi';
 
 const ProtocolList = () => {
     const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+    const [data, setData] = useState<Protocol[]>([]);
+    const [total, setTotal] = useState(0);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [keyword, setKeyword] = useState('');
+    const [transport, setTransport] = useState<'tcp' | 'mqtt' | undefined>();
+    const [enabledFilter, setEnabledFilter] = useState<boolean | undefined>();
 
-    // 临时 mock 数据，后续接入真实 API
-    const mockData: Protocol[] = [
-        {
-            id: 1,
-            code: 'dahua_fire_v104',
-            name: '大华消防协议 v1.04',
-            transport: 'tcp',
-            enabled: true,
-            updated_at: '2026-12-19 10:00:00',
-        },
-    ];
+    // 加载协议列表
+    const loadProtocols = async () => {
+        setLoading(true);
+        try {
+            const response = await protocolApi.list({
+                page,
+                page_size: pageSize,
+                keyword: keyword || undefined,
+                transport: transport,
+                enabled: enabledFilter,
+            });
+            setData(response.data);
+            setTotal(response.total);
+        } catch (error: any) {
+            message.error('加载协议列表失败: ' + (error.message || '未知错误'));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // 初始加载
+    useEffect(() => {
+        loadProtocols();
+    }, [page, pageSize, transport, enabledFilter]);
+
+    // 搜索
+    const handleSearch = () => {
+        setPage(1);
+        loadProtocols();
+    };
+
+    // 删除协议
+    const handleDelete = async (id: number) => {
+        try {
+            await protocolApi.delete(id);
+            message.success('删除成功');
+            loadProtocols();
+        } catch (error: any) {
+            message.error('删除失败: ' + (error.message || '未知错误'));
+        }
+    };
+
+    // 切换启用状态
+    const handleToggleEnabled = async (id: number, enabled: boolean) => {
+        try {
+            await protocolApi.toggleEnabled(id, enabled);
+            message.success(enabled ? '已启用' : '已禁用');
+            loadProtocols();
+        } catch (error: any) {
+            message.error('操作失败: ' + (error.message || '未知错误'));
+        }
+    };
 
     const columns: ColumnsType<Protocol> = [
         {
@@ -58,11 +101,14 @@ const ProtocolList = () => {
         {
             title: '状态',
             dataIndex: 'enabled',
-            width: 100,
-            render: (enabled: boolean) => (
-                <Tag color={enabled ? 'success' : 'default'}>
-                    {enabled ? '已启用' : '已禁用'}
-                </Tag>
+            width: 120,
+            render: (enabled: boolean, record) => (
+                <Switch
+                    checked={enabled}
+                    checkedChildren="启用"
+                    unCheckedChildren="禁用"
+                    onChange={(checked) => handleToggleEnabled(record.id, checked)}
+                />
             ),
         },
         {
@@ -74,7 +120,7 @@ const ProtocolList = () => {
         {
             title: '操作',
             key: 'action',
-            width: 200,
+            width: 150,
             fixed: 'right',
             render: (_, record) => (
                 <Space>
@@ -82,15 +128,14 @@ const ProtocolList = () => {
                         type="link"
                         size="small"
                         icon={<EditOutlined />}
-                        onClick={() => navigate(`/protocols/edit/${record.id}`)}
+                        onClick={() => navigate(`/protocols/protocols-edit/${record.id}`)}
                     >
-                        <span className="hidden sm:inline">编辑</span>
+                        编辑
                     </Button>
                     <Popconfirm
                         title="确定删除此协议？"
-                        onConfirm={() => {
-                            message.success('删除成功');
-                        }}
+                        description="删除后无法恢复，请谨慎操作"
+                        onConfirm={() => handleDelete(record.id)}
                     >
                         <Button
                             type="link"
@@ -98,7 +143,7 @@ const ProtocolList = () => {
                             size="small"
                             icon={<DeleteOutlined />}
                         >
-                            <span className="hidden sm:inline">删除</span>
+                            删除
                         </Button>
                     </Popconfirm>
                 </Space>
@@ -108,25 +153,72 @@ const ProtocolList = () => {
 
     return (
         <div className="w-full">
-            <div className="mb-4">
+            {/* 搜索栏 */}
+            <div className="mb-4 flex flex-wrap gap-2">
+                <Input
+                    placeholder="搜索协议编码或名称"
+                    prefix={<SearchOutlined />}
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    onPressEnter={handleSearch}
+                    style={{ width: 300 }}
+                    allowClear
+                />
+                <Select
+                    placeholder="传输方式"
+                    value={transport}
+                    onChange={setTransport}
+                    style={{ width: 120 }}
+                    allowClear
+                >
+                    <Select.Option value="tcp">TCP</Select.Option>
+                    <Select.Option value="mqtt">MQTT</Select.Option>
+                </Select>
+                <Select
+                    placeholder="状态"
+                    value={enabledFilter}
+                    onChange={setEnabledFilter}
+                    style={{ width: 120 }}
+                    allowClear
+                >
+                    <Select.Option value={true}>已启用</Select.Option>
+                    <Select.Option value={false}>已禁用</Select.Option>
+                </Select>
+                <Button icon={<SearchOutlined />} onClick={handleSearch} type="primary">
+                    搜索
+                </Button>
+                <Button icon={<ReloadOutlined />} onClick={loadProtocols}>
+                    刷新
+                </Button>
+                <div className="flex-1" />
                 <Button
                     type="primary"
                     icon={<PlusOutlined />}
-                    onClick={() => navigate('/protocols/create')}
+                    onClick={() => navigate('/protocols/protocols-create')}
                 >
-                    <span className="hidden sm:inline">新建协议</span>
+                    新建协议
                 </Button>
             </div>
+
+            {/* 表格 */}
             <div className="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
                 <Table
                     columns={columns}
-                    dataSource={mockData}
+                    dataSource={data}
                     rowKey="id"
+                    loading={loading}
                     scroll={{ x: 800 }}
                     pagination={{
-                        pageSize: 20,
+                        current: page,
+                        pageSize: pageSize,
+                        total: total,
                         showSizeChanger: true,
+                        showQuickJumper: true,
                         showTotal: (total) => `共 ${total} 条`,
+                        onChange: (page, pageSize) => {
+                            setPage(page);
+                            setPageSize(pageSize);
+                        },
                         responsive: true,
                     }}
                 />

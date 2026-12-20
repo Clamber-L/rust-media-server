@@ -1,7 +1,7 @@
 //! Redis 连接路由
 
 use anyhow::Result;
-use redis::{AsyncCommands, aio::ConnectionManager};
+use redis::AsyncCommands;
 
 #[derive(Debug, Clone)]
 pub struct RouteInfo {
@@ -29,13 +29,13 @@ impl RouteInfo {
 }
 
 pub struct RedisRouter {
-    conn: ConnectionManager,
+    conn: redis::aio::MultiplexedConnection,
 }
 
 impl RedisRouter {
     pub async fn new(url: &str) -> Result<Self> {
         let client = redis::Client::open(url)?;
-        let conn = ConnectionManager::new(client).await?;
+        let conn = client.get_multiplexed_async_connection().await?;
         Ok(Self { conn })
     }
 
@@ -91,7 +91,7 @@ impl RedisRouter {
         redis::Script::new(script)
             .key(&key)
             .arg(conn_id)
-            .invoke_async::<i32>(&mut self.conn)
+            .invoke_async::<_, i32>(&mut self.conn)
             .await?;
 
         Ok(())

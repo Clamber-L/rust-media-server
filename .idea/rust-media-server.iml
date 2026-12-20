@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="EMPTY_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/apps/iot-config-api/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/apps/iot-server/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/apps/media-server/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/apps/sip-server/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/gb28181/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iot-codec/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/iot-web/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-api/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-common/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-hls/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-protocol/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-record/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-rtmp/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-rtsp/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-transport/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/media-webrtc/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/sip-core/src" isTestSource="false" />
+      <excludeFolder url="file://$MODULE_DIR$/target" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>

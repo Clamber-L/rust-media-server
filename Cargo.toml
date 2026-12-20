@@ -2,22 +2,33 @@
 resolver = "2"
 
 members = [
+    # 核心库 (Core Libraries)
     "crates/media-common",
-    "crates/sip-core",
-    "crates/gb28181",
     "crates/media-transport",
     "crates/media-protocol",
     "crates/media-core",
+
+    # 协议库 (Protocol Libraries)
+    "crates/sip-core",
+    "crates/gb28181",
     "crates/media-rtsp",
     "crates/media-rtmp",
     "crates/media-hls",
     "crates/media-webrtc",
+
+    # IoT 核心库 (IoT Core Libraries)
+    "crates/iot-codec",
+    "crates/iot-web-core",
+
+    # 功能库 (Feature Libraries)
     "crates/media-api",
     "crates/media-record",
-    "crates/iot-codec",
+
+    # 应用服务 (Application Services)
     "apps/sip-server",
     "apps/media-server",
     "apps/iot-server",
+    "apps/iot-config-api",
 ]
 
 [workspace.package]
@@ -25,7 +36,69 @@ version = "0.1.0"
 edition = "2021"
 
 [workspace.dependencies]
-tokio = { version = "1.40", features = ["full"] }
-serde = { version = "1.0", features = ["derive"] }
+# 项目内部依赖 (Internal project dependencies)
+media-common = { path = "crates/media-common" }
+media-transport = { path = "crates/media-transport" }
+media-protocol = { path = "crates/media-protocol" }
+media-core = { path = "crates/media-core" }
+sip-core = { path = "crates/sip-core" }
+gb28181 = { path = "crates/gb28181" }
+media-rtsp = { path = "crates/media-rtsp" }
+media-rtmp = { path = "crates/media-rtmp" }
+media-hls = { path = "crates/media-hls" }
+media-webrtc = { path = "crates/media-webrtc" }
+iot-codec = { path = "crates/iot-codec" }
+iot-web-core = { path = "crates/iot-web-core" }
+media-api = { path = "crates/media-api" }
+media-record = { path = "crates/media-record" }
+
+# 错误处理 (Error Handling)
 anyhow = "1.0"
-thiserror = "1.0"
+thiserror = "2.0.21"
+
+# 序列化 (Serialization)
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+toml = "0.8"
+
+# 异步运行时 (Async Runtime)
+tokio = { version = "1.40", features = ["full"] }
+futures = "0.3"
+futures-util = "0.3"
+
+# Web 框架 (Web Framework)
+axum = { version = "0.7", features = ["http2", "query", "tracing", "ws", "macros", "multipart"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+
+# 数据库 (Database)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql", "chrono"] }
+sea-orm = { version = "1.1", features = ["sqlx-mysql", "runtime-tokio-rustls", "macros"] }
+
+# Redis
+redis = { version = "0.25", features = ["tokio-comp", "tokio-native-tls-comp"] }
+
+# 日志 (Logging)
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+
+# 参数校验 (Validation)
+validator = { version = "0.18", features = ["derive"] }
+
+# 工具类 (Utilities)
+chrono = { version = "0.4", features = ["serde"] }
+bytes = "1.9"
+dashmap = "6.1"
+lazy_static = "1.5"
+rand = "0.9"
+
+[profile.dev]
+opt-level = 0
+split-debuginfo = "off"
+
+[profile.release]
+opt-level = 3
+debug = true
+lto = true

@@ -1,5 +1,11 @@
 import api from '@/lib/request';
-import { DynamicRoute, RouteQueryParams, RouteConfigResponse } from '@/types/route';
+// import { DynamicRoute, RouteQueryParams, RouteConfigResponse } from '@/types/route';
+
+// 临时类型定义，后续如需要再完善
+type DynamicRoute = any;
+type RouteQueryParams = any;
+type RouteConfigResponse = any;
+
 
 /**
  * 路由配置API服务

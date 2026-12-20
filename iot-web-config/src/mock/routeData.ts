@@ -53,6 +53,7 @@ export const mockRouteTree: Permission[] = [
                 parentId: '1',
                 sortValue: 2,
                 resourceType: PermissionType.MENU,
+                hide: true, // 隐藏菜单项，通过列表页按钮访问
                 frameSrc: '',
                 disabled: false,
             },

@@ -25,7 +25,7 @@ const DebugDecode = () => {
 
     const handleDecode = async () => {
         try {
-            const values = await form.validateFields();
+            await form.validateFields();
             setLoading(true);
 
             // TODO: 调用真实 API POST /api/v1/debug/decode
