@@ -13,7 +13,7 @@ pub fn api_routes() -> Router<DbPool> {
         // 协议管理
         .route("/protocols", get(handlers::list_protocols))
         .route("/protocols", post(handlers::create_protocol))
-        .route("/protocols/:id", get(handlers::get_protocol))
+        .route("/protocols/{id}", get(handlers::get_protocol))
         .route("/protocols/:id", put(handlers::update_protocol))
         .route("/protocols/:id", delete(handlers::delete_protocol))
         .route(
