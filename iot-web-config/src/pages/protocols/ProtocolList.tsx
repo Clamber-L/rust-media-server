@@ -1,8 +1,15 @@
 import { useNavigate } from 'react-router-dom';
 import { Button, Table, Space, Tag, Popconfirm, message, Input, Select, Switch } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+    PlusOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    SearchOutlined,
+    ReloadOutlined,
+} from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { useState, useEffect } from 'react';
+
 import { protocolApi } from '@/api/protocolApi';
 import type { Protocol } from '@/api/protocolApi';
 
@@ -12,6 +19,7 @@ const ProtocolList = () => {
     const [data, setData] = useState<Protocol[]>([]);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(1);
+
     const [pageSize, setPageSize] = useState(20);
     const [keyword, setKeyword] = useState('');
     const [transport, setTransport] = useState<'tcp' | 'mqtt' | undefined>();
@@ -25,13 +33,13 @@ const ProtocolList = () => {
                 page,
                 page_size: pageSize,
                 keyword: keyword || undefined,
-                transport: transport,
+                transport,
                 enabled: enabledFilter,
             });
             setData(response.data);
             setTotal(response.total);
         } catch (error: any) {
-            message.error('加载协议列表失败: ' + (error.message || '未知错误'));
+            message.error(`加载协议列表失败: ${error.message || '未知错误'}`);
         } finally {
             setLoading(false);
         }
@@ -55,7 +63,7 @@ const ProtocolList = () => {
             message.success('删除成功');
             loadProtocols();
         } catch (error: any) {
-            message.error('删除失败: ' + (error.message || '未知错误'));
+            message.error(`删除失败: ${error.message || '未知错误'}`);
         }
     };
 
@@ -66,7 +74,7 @@ const ProtocolList = () => {
             message.success(enabled ? '已启用' : '已禁用');
             loadProtocols();
         } catch (error: any) {
-            message.error('操作失败: ' + (error.message || '未知错误'));
+            message.error(`操作失败: ${error.message || '未知错误'}`);
         }
     };
 
@@ -92,9 +100,9 @@ const ProtocolList = () => {
             title: '传输方式',
             dataIndex: 'transport',
             width: 100,
-            render: (transport: string) => (
-                <Tag color={transport === 'tcp' ? 'blue' : 'green'}>
-                    {transport.toUpperCase()}
+            render: (transports: string) => (
+                <Tag color={transports === 'tcp' ? 'blue' : 'green'}>
+                    {transports.toUpperCase()}
                 </Tag>
             ),
         },
@@ -137,12 +145,7 @@ const ProtocolList = () => {
                         description="删除后无法恢复，请谨慎操作"
                         onConfirm={() => handleDelete(record.id)}
                     >
-                        <Button
-                            type="link"
-                            danger
-                            size="small"
-                            icon={<DeleteOutlined />}
-                        >
+                        <Button type="link" danger size="small" icon={<DeleteOutlined />}>
                             删除
                         </Button>
                     </Popconfirm>
@@ -181,7 +184,7 @@ const ProtocolList = () => {
                     style={{ width: 120 }}
                     allowClear
                 >
-                    <Select.Option value={true}>已启用</Select.Option>
+                    <Select.Option value>已启用</Select.Option>
                     <Select.Option value={false}>已禁用</Select.Option>
                 </Select>
                 <Button icon={<SearchOutlined />} onClick={handleSearch} type="primary">
@@ -210,8 +213,8 @@ const ProtocolList = () => {
                     scroll={{ x: 800 }}
                     pagination={{
                         current: page,
-                        pageSize: pageSize,
-                        total: total,
+                        pageSize,
+                        total,
                         showSizeChanger: true,
                         showQuickJumper: true,
                         showTotal: (total) => `共 ${total} 条`,
