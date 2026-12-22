@@ -39,7 +39,7 @@ const ProtocolList = () => {
             setData(response.data);
             setTotal(response.total);
         } catch (error: any) {
-            message.error(`加载协议列表失败: ${error.message || '未知错误'}`);
+            await message.error(`加载协议列表失败: ${error.message || '未知错误'}`);
         } finally {
             setLoading(false);
         }
@@ -47,23 +47,23 @@ const ProtocolList = () => {
 
     // 初始加载
     useEffect(() => {
-        loadProtocols();
+        loadProtocols().then();
     }, [page, pageSize, transport, enabledFilter]);
 
     // 搜索
     const handleSearch = () => {
         setPage(1);
-        loadProtocols();
+        loadProtocols().then();
     };
 
     // 删除协议
     const handleDelete = async (id: number) => {
         try {
             await protocolApi.delete(id);
-            message.success('删除成功');
-            loadProtocols();
+            await message.success('删除成功');
+            await loadProtocols();
         } catch (error: any) {
-            message.error(`删除失败: ${error.message || '未知错误'}`);
+            await message.error(`删除失败: ${error.message || '未知错误'}`);
         }
     };
 
@@ -71,10 +71,10 @@ const ProtocolList = () => {
     const handleToggleEnabled = async (id: number, enabled: boolean) => {
         try {
             await protocolApi.toggleEnabled(id, enabled);
-            message.success(enabled ? '已启用' : '已禁用');
-            loadProtocols();
+            await message.success(enabled ? '已启用' : '已禁用');
+            await loadProtocols();
         } catch (error: any) {
-            message.error(`操作失败: ${error.message || '未知错误'}`);
+            await message.error(`操作失败: ${error.message || '未知错误'}`);
         }
     };
 

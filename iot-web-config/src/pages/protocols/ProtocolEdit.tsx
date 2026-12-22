@@ -52,7 +52,7 @@ const ProtocolEdit = () => {
 
             setTransport(protocol.transport);
         } catch (error: any) {
-            message.error(`加载协议失败: ${error.message || '未知错误'}`);
+            await message.error(`加载协议失败: ${error.message || '未知错误'}`);
         } finally {
             setLoading(false);
         }
