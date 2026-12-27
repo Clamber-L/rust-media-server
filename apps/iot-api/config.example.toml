@@ -1,0 +1,11 @@
+# iot-api 配置示例
+# 复制此文件为 config.toml 并修改实际值
+
+[server]
+# API 服务绑定地址
+bind = "0.0.0.0:3000"
+
+[database]
+# MySQL 数据库连接 URL
+# 格式: mysql://用户名:密码@主机:端口/数据库名
+url = "mysql://root:password@localhost:3306/iot_db"

@@ -1,0 +1,18 @@
+# Windows 编译配置
+[build]
+# 减少并行编译作业数以降低内存使用
+jobs = 2
+
+[target.x86_64-pc-windows-msvc]
+# 增加链接器堆大小和栈大小以避免内存不足错误
+rustflags = [
+    "-C", "link-arg=/STACK:8000000",
+    "-C", "link-arg=/HEAP:4000000"
+]
+
+# 优化编译选项，减少内存占用
+[profile.dev]
+# 减少调试信息以降低内存占用
+debug = 1
+# 增量编译
+incremental = true
