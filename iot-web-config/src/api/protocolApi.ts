@@ -1,4 +1,5 @@
 import { api } from '@/lib/request';
+import { ProtocolDefinition } from '@/types/protocol-definition';
 
 /**
  * 协议定义类型
@@ -9,7 +10,7 @@ export interface Protocol {
     name: string;
     transport: 'tcp' | 'mqtt';
     enabled: boolean;
-    definition: any;
+    definition: ProtocolDefinition;
     created_at: string;
     updated_at: string;
 }
@@ -22,7 +23,7 @@ export interface CreateProtocolParams {
     name: string;
     transport: 'tcp' | 'mqtt';
     enabled: boolean;
-    definition: any;
+    definition: ProtocolDefinition;
 }
 
 /**
@@ -32,7 +33,7 @@ export interface UpdateProtocolParams {
     name?: string;
     transport?: 'tcp' | 'mqtt';
     enabled?: boolean;
-    definition?: any;
+    definition?: ProtocolDefinition;
 }
 
 /**

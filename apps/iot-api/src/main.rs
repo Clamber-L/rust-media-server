@@ -1,9 +1,10 @@
 mod config;
 mod db;
-mod error;
+mod entities;
 mod handlers;
 mod models;
 mod routes;
+mod types;
 
 use anyhow::Result;
 use axum::{middleware, Router};

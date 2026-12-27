@@ -1,24 +1,39 @@
-use chrono::{DateTime, Utc};
+use crate::entities::protocol;
+use crate::types::ProtocolDefinition;
 use iot_web_core::PagedResponse;
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use validator::Validate;
 
-/// 协议数据库模型
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+/// 协议响应模型（带类型定义的 definition 字段）
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Protocol {
     pub id: i64,
     pub code: String,
     pub name: String,
     pub transport: String,
     pub enabled: bool,
-    pub definition: serde_json::Value,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub definition: ProtocolDefinition,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl From<protocol::Model> for Protocol {
+    fn from(model: protocol::Model) -> Self {
+        Self {
+            id: model.id,
+            code: model.code,
+            name: model.name,
+            transport: model.transport,
+            enabled: model.enabled,
+            definition: serde_json::from_value(model.definition).unwrap_or_default(),
+            created_at: model.created_at,
+            updated_at: model.updated_at,
+        }
+    }
 }
 
 /// 创建协议请求
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct CreateProtocolRequest {
     #[validate(length(min = 1, max = 64))]
     pub code: String,
@@ -30,11 +45,13 @@ pub struct CreateProtocolRequest {
     pub transport: String,
 
     pub enabled: Option<bool>,
-    pub definition: serde_json::Value,
+
+    #[validate(nested)]
+    pub definition: ProtocolDefinition,
 }
 
 /// 更新协议请求
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Serialize, Validate)]
 pub struct UpdateProtocolRequest {
     #[validate(length(min = 1, max = 128))]
     pub name: Option<String>,
@@ -43,7 +60,9 @@ pub struct UpdateProtocolRequest {
     pub transport: Option<String>,
 
     pub enabled: Option<bool>,
-    pub definition: Option<serde_json::Value>,
+
+    #[validate(nested)]
+    pub definition: Option<ProtocolDefinition>,
 }
 
 /// 协议列表查询参数

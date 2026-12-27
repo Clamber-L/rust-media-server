@@ -3,54 +3,9 @@ use axum::{
     Json,
 };
 use serde::de::DeserializeOwned;
-use std::future::Future;
 use validator::Validate;
+use crate::ClamberError;
 
-use crate::error::WebError;
-
-/// 自动校验的 Extractor
-///
-/// # Example - JSON
-/// ```rust
-/// use iot_web_core::{Validated, WebResult, ApiResponse};
-/// use axum::Json;
-/// use validator::Validate;
-/// use serde::Deserialize;
-///
-/// #[derive(Debug, Deserialize, Validate)]
-/// struct CreateUserRequest {
-///     #[validate(length(min = 1, max = 50))]
-///     name: String,
-/// }
-///
-/// async fn create_user(
-///     Validated(Json(req)): Validated<Json<CreateUserRequest>>
-/// ) -> WebResult<Json<ApiResponse<String>>> {
-///     // req 已经通过校验
-///     Ok(ApiResponse::success("ok".to_string()))
-/// }
-/// ```
-///
-/// # Example - Query
-/// ```rust
-/// use iot_web_core::{Validated, WebResult, ApiResponse};
-/// use axum::extract::Query;
-/// use validator::Validate;
-/// use serde::Deserialize;
-///
-/// #[derive(Debug, Deserialize, Validate)]
-/// struct SearchQuery {
-///     #[validate(range(min = 1))]
-///     page: Option<i64>,
-/// }
-///
-/// async fn search(
-///     Validated(Query(query)): Validated<Query<SearchQuery>>
-/// ) -> WebResult<Json<ApiResponse<String>>> {
-///     // query 已经通过校验
-///     Ok(ApiResponse::success("ok".to_string()))
-/// }
-/// ```
 pub struct Validated<T>(pub T);
 
 // JSON 校验
@@ -59,23 +14,18 @@ where
     T: DeserializeOwned + Validate,
     S: Send + Sync,
 {
-    type Rejection = WebError;
+    type Rejection = ClamberError;
 
-    fn from_request(
-        req: Request,
-        state: &S,
-    ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
-        async move {
-            // 先解析 JSON
-            let Json(value) = Json::<T>::from_request(req, &state)
-                .await
-                .map_err(|e| WebError::BadRequest(format!("JSON 解析失败: {}", e)))?;
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        // 先解析 JSON
+        let Json(value) = Json::<T>::from_request(req, state)
+            .await
+            .map_err(|e| ClamberError::bad_request(format!("JSON 解析失败: {}", e)))?;
 
-            // 校验参数
-            value.validate().map_err(WebError::from)?;
+        // 校验参数
+        value.validate().map_err(ClamberError::from)?;
 
-            Ok(Validated(Json(value)))
-        }
+        Ok(Validated(Json(value)))
     }
 }
 
@@ -85,22 +35,17 @@ where
     T: DeserializeOwned + Validate + Send,
     S: Send + Sync,
 {
-    type Rejection = WebError;
+    type Rejection = ClamberError;
 
-    fn from_request(
-        req: Request,
-        state: &S,
-    ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
-        async move {
-            // 先解析 Query
-            let Query(value) = Query::<T>::from_request(req, &state)
-                .await
-                .map_err(|e| WebError::BadRequest(format!("Query 参数解析失败: {}", e)))?;
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        // 先解析 Query
+        let Query(value) = Query::<T>::from_request(req, state)
+            .await
+            .map_err(|e| ClamberError::bad_request(format!("Query 参数解析失败: {}", e)))?;
 
-            // 校验参数
-            value.validate().map_err(WebError::from)?;
+        // 校验参数
+        value.validate().map_err(ClamberError::from)?;
 
-            Ok(Validated(Query(value)))
-        }
+        Ok(Validated(Query(value)))
     }
 }

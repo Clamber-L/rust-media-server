@@ -6,9 +6,10 @@ use axum::{
 use serde_json::json;
 use thiserror::Error;
 
-/// Web 错误类型
-#[derive(Debug, Error)]
-pub enum WebError {
+/// 统一的错误类型
+#[derive(Error, Debug)]
+pub enum ClamberError {
+    // ========== 业务错误 ==========
     #[error("参数校验失败: {0}")]
     ValidationError(String),
 
@@ -24,55 +25,114 @@ pub enum WebError {
     #[error("内部服务器错误: {0}")]
     InternalError(String),
 
-    #[error("数据库错误")]
-    DatabaseError(#[from] sqlx::Error),
+    // ========== 数据库错误 ==========
+    #[error("数据库操作错误: {0}")]
+    Database(#[from] sea_orm::DbErr),
+
+    #[error("数据库连接错误: {0}")]
+    DatabaseConnection(String),
+
+    #[error("数据库配置错误: {0}")]
+    DatabaseConfig(String),
+
+    #[error("数据库迁移错误: {0}")]
+    DatabaseMigration(String),
+
+    #[error("数据库事务错误: {0}")]
+    DatabaseTransaction(String),
+
+    #[error("实体不存在: {entity_name} (id: {id})")]
+    EntityNotFound { entity_name: String, id: String },
+
+    #[error("约束冲突: {0}")]
+    ConstraintViolation(String),
 }
 
-impl WebError {
+impl ClamberError {
     /// 获取 HTTP 状态码
     pub fn status_code(&self) -> StatusCode {
         match self {
-            WebError::ValidationError(_) | WebError::BadRequest(_) => StatusCode::BAD_REQUEST,
-            WebError::NotFound(_) => StatusCode::NOT_FOUND,
-            WebError::Conflict(_) => StatusCode::CONFLICT,
-            WebError::InternalError(_) | WebError::DatabaseError(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            ClamberError::ValidationError(_) | ClamberError::BadRequest(_) => StatusCode::BAD_REQUEST,
+            ClamberError::NotFound(_) | ClamberError::EntityNotFound { .. } => StatusCode::NOT_FOUND,
+            ClamberError::Conflict(_) | ClamberError::ConstraintViolation(_) => StatusCode::CONFLICT,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 
     /// 获取错误码
     pub fn error_code(&self) -> i32 {
         match self {
-            WebError::ValidationError(_) | WebError::BadRequest(_) => 400,
-            WebError::NotFound(_) => 404,
-            WebError::Conflict(_) => 409,
-            WebError::InternalError(_) | WebError::DatabaseError(_) => 500,
+            ClamberError::ValidationError(_) | ClamberError::BadRequest(_) => 400,
+            ClamberError::NotFound(_) | ClamberError::EntityNotFound { .. } => 404,
+            ClamberError::Conflict(_) | ClamberError::ConstraintViolation(_) => 409,
+            _ => 500,
         }
+    }
+
+    // ========== 便捷构造方法 ==========
+
+    pub fn not_found(msg: impl Into<String>) -> Self {
+        ClamberError::NotFound(msg.into())
+    }
+
+    pub fn conflict(msg: impl Into<String>) -> Self {
+        ClamberError::Conflict(msg.into())
+    }
+
+    pub fn bad_request(msg: impl Into<String>) -> Self {
+        ClamberError::BadRequest(msg.into())
+    }
+
+    pub fn internal_error(msg: impl Into<String>) -> Self {
+        ClamberError::InternalError(msg.into())
+    }
+
+    pub fn entity_not_found(entity_name: impl Into<String>, id: impl Into<String>) -> Self {
+        ClamberError::EntityNotFound {
+            entity_name: entity_name.into(),
+            id: id.into(),
+        }
+    }
+
+    pub fn constraint_violation(constraint: impl Into<String>) -> Self {
+        ClamberError::ConstraintViolation(constraint.into())
+    }
+
+    pub fn db_connection(msg: impl Into<String>) -> Self {
+        ClamberError::DatabaseConnection(msg.into())
+    }
+
+    pub fn db_config(msg: impl Into<String>) -> Self {
+        ClamberError::DatabaseConfig(msg.into())
+    }
+
+    pub fn db_migration(msg: impl Into<String>) -> Self {
+        ClamberError::DatabaseMigration(msg.into())
+    }
+
+    pub fn db_transaction(msg: impl Into<String>) -> Self {
+        ClamberError::DatabaseTransaction(msg.into())
     }
 }
 
-impl IntoResponse for WebError {
+impl IntoResponse for ClamberError {
     fn into_response(self) -> Response {
-        // 记录错误日志 - 所有错误都应该被记录
+        // 记录错误日志
         match &self {
-            WebError::ValidationError(msg) => {
-                tracing::warn!("Validation error: {}", msg);
+            ClamberError::ValidationError(msg) | ClamberError::BadRequest(msg) => {
+                tracing::warn!("Validation/BadRequest: {}", msg);
             }
-            WebError::BadRequest(msg) => {
-                tracing::warn!("Bad request: {}", msg);
+            ClamberError::NotFound(msg) => {
+                tracing::info!("NotFound: {}", msg);
             }
-            WebError::NotFound(msg) => {
-                tracing::info!("Not found: {}", msg);
+            ClamberError::EntityNotFound { .. } => {
+                tracing::info!("EntityNotFound: {}", self);
             }
-            WebError::Conflict(msg) => {
+            ClamberError::Conflict(msg) | ClamberError::ConstraintViolation(msg) => {
                 tracing::warn!("Conflict: {}", msg);
             }
-            WebError::InternalError(msg) => {
-                tracing::error!("Internal error: {}", msg);
-            }
-            WebError::DatabaseError(e) => {
-                tracing::error!("Database error: {:?}", e);
+            _ => {
+                tracing::error!("Error: {:?}", self);
             }
         }
 
@@ -90,7 +150,7 @@ impl IntoResponse for WebError {
 }
 
 /// 实现 validator 错误转换
-impl From<validator::ValidationErrors> for WebError {
+impl From<validator::ValidationErrors> for ClamberError {
     fn from(errors: validator::ValidationErrors) -> Self {
         let messages: Vec<String> = errors
             .field_errors()
@@ -102,7 +162,7 @@ impl From<validator::ValidationErrors> for WebError {
             })
             .collect();
 
-        WebError::ValidationError(messages.join("; "))
+        ClamberError::ValidationError(messages.join("; "))
     }
 }
 
@@ -145,6 +205,3 @@ fn format_validation_error(field: &str, error: &validator::ValidationError) -> S
             .unwrap_or_else(|| format!("{}校验失败", field)),
     }
 }
-
-/// Web Result 类型别名
-pub type WebResult<T> = Result<T, WebError>;
