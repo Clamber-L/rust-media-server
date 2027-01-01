@@ -9,7 +9,7 @@ import { mockRouteTree } from '@/mock/routeData';
 export class AuthService {
     /**
      * 用户登录
-     * @param params 登录参数
+     * @params params 登录参数
      * @returns 登录响应
      */
     static async login(params: LoginParams): Promise<LoginResponse> {
@@ -41,7 +41,7 @@ export class AuthService {
 
     /**
      * 刷新Token
-     * @param refreshToken 刷新令牌
+     * @params refreshToken 刷新令牌
      * @returns 新的访问令牌
      */
     static async refreshToken(
@@ -74,7 +74,7 @@ export class AuthService {
 
     /**
      * 修改密码
-     * @param params 修改密码参数
+     * @params params 修改密码参数
      */
     static async changePassword(params: {
         oldPassword: string;

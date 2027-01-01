@@ -14,7 +14,11 @@ pub struct Model {
 
     pub name: String,
 
-    pub transport: String,
+    /// 传输端口号
+    pub transport: i32,
+
+    /// 传输类型（tcp/udp/mqtt）
+    pub trans_type: String,
 
     pub enabled: bool,
 

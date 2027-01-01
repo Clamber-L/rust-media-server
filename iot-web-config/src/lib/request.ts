@@ -92,7 +92,7 @@ let logoutCallback: (() => void) | null = null;
 
 /**
  * 设置退出登录回调函数
- * @param callback 退出登录回调
+ * @params callback 退出登录回调
  */
 export function setLogoutCallback(callback: () => void) {
     logoutCallback = callback;

@@ -8,7 +8,10 @@ export interface Protocol {
     id: number;
     code: string;
     name: string;
-    transport: 'tcp' | 'mqtt';
+    /** 传输端口号 */
+    transport: number;
+    /** 传输类型 */
+    trans_type: string;
     enabled: boolean;
     definition: ProtocolDefinition;
     created_at: string;
@@ -21,7 +24,10 @@ export interface Protocol {
 export interface CreateProtocolParams {
     code: string;
     name: string;
-    transport: 'tcp' | 'mqtt';
+    /** 传输端口号 */
+    transport: number;
+    /** 传输类型 */
+    trans_type: string;
     enabled: boolean;
     definition: ProtocolDefinition;
 }
@@ -31,7 +37,10 @@ export interface CreateProtocolParams {
  */
 export interface UpdateProtocolParams {
     name?: string;
-    transport?: 'tcp' | 'mqtt';
+    /** 传输端口号 */
+    transport?: number;
+    /** 传输类型 */
+    trans_type?: string;
     enabled?: boolean;
     definition?: ProtocolDefinition;
 }
@@ -42,7 +51,8 @@ export interface UpdateProtocolParams {
 export interface ProtocolListParams {
     page?: number;
     page_size?: number;
-    transport?: 'tcp' | 'mqtt';
+    /** 传输类型筛选 */
+    trans_type?: string;
     enabled?: boolean;
     keyword?: string;
 }

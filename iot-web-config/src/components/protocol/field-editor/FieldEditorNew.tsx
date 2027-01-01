@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Form } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
+
 import type { FieldDefinition, FieldEditorProps } from './types';
 import FieldCard from './FieldCard';
 import FieldFormModal from './FieldFormModal';
@@ -14,7 +15,11 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
     const [form] = Form.useForm();
 
     // 递归渲染字段卡片
-    const renderFields = (fieldsList: FieldDefinition[], parentPath: number[] = [], level = 0): React.ReactNode => {
+    const renderFields = (
+        fieldsList: FieldDefinition[],
+        parentPath: number[] = [],
+        level = 0,
+    ): React.ReactNode => {
         return fieldsList.map((field, index) => {
             const currentPath = [...parentPath, index];
 
@@ -31,7 +36,9 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
                         onInsertBefore={() => handleInsertBefore(currentPath)}
                     />
                     {/* 递归渲染子字段 */}
-                    {field.fields && field.fields.length > 0 && renderFields(field.fields, currentPath, level + 1)}
+                    {field.fields &&
+                        field.fields.length > 0 &&
+                        renderFields(field.fields, currentPath, level + 1)}
                 </div>
             );
         });
@@ -75,7 +82,10 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
         if (field) {
             const parentPath = path.slice(0, -1);
             const newFields = JSON.parse(JSON.stringify(fields));
-            const targetArray = parentPath.length === 0 ? newFields : getFieldByPath(newFields, parentPath)!.fields!;
+            const targetArray =
+                parentPath.length === 0
+                    ? newFields
+                    : getFieldByPath(newFields, parentPath)!.fields!;
             targetArray.splice(path[path.length - 1] + 1, 0, { ...field });
             updateFields(newFields);
         }
@@ -113,7 +123,11 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
 
             // 清理空值
             Object.keys(newField).forEach((key) => {
-                if (newField[key] === undefined || newField[key] === '' || newField[key] === false) {
+                if (
+                    newField[key] === undefined ||
+                    newField[key] === '' ||
+                    newField[key] === false
+                ) {
                     delete newField[key];
                 }
             });
@@ -125,13 +139,17 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
                 updateFieldByPath(newFields, editingPath, newField);
             } else {
                 // 添加或插入
-                const isInsert = editingPath.length > 0 && editingPath[editingPath.length - 1] === -1;
+                const isInsert =
+                    editingPath.length > 0 && editingPath[editingPath.length - 1] === -1;
 
                 if (isInsert) {
                     // 插入
                     const parentPath = editingPath.slice(0, -2);
                     const insertIndex = editingPath[editingPath.length - 2];
-                    const targetArray = parentPath.length === 0 ? newFields : getFieldByPath(newFields, parentPath)!.fields!;
+                    const targetArray =
+                        parentPath.length === 0
+                            ? newFields
+                            : getFieldByPath(newFields, parentPath)!.fields!;
                     targetArray.splice(insertIndex, 0, newField);
                 } else if (editingPath.length === 0) {
                     // 添加到根
@@ -154,7 +172,10 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
     };
 
     // 工具函数
-    const getFieldByPath = (fieldsList: FieldDefinition[], path: number[]): FieldDefinition | null => {
+    const getFieldByPath = (
+        fieldsList: FieldDefinition[],
+        path: number[],
+    ): FieldDefinition | null => {
         let current: any = fieldsList;
         for (const index of path) {
             if (!current[index]) return null;
@@ -163,7 +184,11 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
         return current;
     };
 
-    const updateFieldByPath = (fieldsList: FieldDefinition[], path: number[], newField: FieldDefinition) => {
+    const updateFieldByPath = (
+        fieldsList: FieldDefinition[],
+        path: number[],
+        newField: FieldDefinition,
+    ) => {
         let current: any = fieldsList;
         for (let i = 0; i < path.length - 1; i++) {
             current = current[path[i]].fields || current[path[i]];
@@ -181,7 +206,14 @@ const FieldEditorNew: React.FC<FieldEditorProps> = ({ value = [], onChange }) =>
             {fields.length > 0 ? (
                 <>
                     {renderFields(fields)}
-                    <Button type="dashed" block size="large" icon={<PlusOutlined />} onClick={() => handleAdd([])} className="mt-4">
+                    <Button
+                        type="dashed"
+                        block
+                        size="large"
+                        icon={<PlusOutlined />}
+                        onClick={() => handleAdd([])}
+                        className="mt-4"
+                    >
                         添加字段
                     </Button>
                 </>

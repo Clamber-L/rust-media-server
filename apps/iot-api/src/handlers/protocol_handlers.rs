@@ -1,7 +1,7 @@
 use crate::{
     db::DbPool,
     entities::{prelude::*, protocol},
-    models::{self, CreateProtocolRequest, ProtocolQuery, ProtocolPagedResponse, UpdateProtocolRequest},
+    params::{self, CreateProtocolRequest, ProtocolQuery, ProtocolPagedResponse, UpdateProtocolRequest},
 };
 use axum::{
     extract::{Path, Query, State},
@@ -12,6 +12,7 @@ use iot_web_core::{ApiResponse, ClamberError, PagedResponse, Validated};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, Condition, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, Set,
 };
+use tracing::info;
 
 type ApiResult<T> = Result<T, ClamberError>;
 
@@ -30,8 +31,8 @@ pub async fn list_protocols(
         condition = condition.add(protocol::Column::Enabled.eq(enabled));
     }
 
-    if let Some(transport) = &query.transport {
-        condition = condition.add(protocol::Column::Transport.eq(transport));
+    if let Some(trans_type) = &query.trans_type {
+        condition = condition.add(protocol::Column::TransType.eq(trans_type));
     }
 
     if let Some(keyword) = &query.keyword {
@@ -51,7 +52,7 @@ pub async fn list_protocols(
     let models = paginator.fetch_page((page - 1) as u64).await?;
 
     // 转换为响应模型
-    let data: Vec<models::Protocol> = models.into_iter().map(Into::into).collect();
+    let data: Vec<params::Protocol> = models.into_iter().map(Into::into).collect();
 
     Ok(ApiResponse::success(PagedResponse::new(
         data,
@@ -64,14 +65,14 @@ pub async fn list_protocols(
 /// 获取所有启用的协议（供 iot-server 调用）
 pub async fn list_enabled_protocols(
     State(db): State<DbPool>,
-) -> ApiResult<Json<ApiResponse<Vec<models::Protocol>>>> {
+) -> ApiResult<Json<ApiResponse<Vec<params::Protocol>>>> {
     let models = Protocol::find()
         .filter(protocol::Column::Enabled.eq(true))
         .order_by_asc(protocol::Column::Id)
         .all(&db)
         .await?;
 
-    let protocols: Vec<models::Protocol> = models.into_iter().map(Into::into).collect();
+    let protocols: Vec<params::Protocol> = models.into_iter().map(Into::into).collect();
 
     Ok(ApiResponse::success(protocols))
 }
@@ -80,7 +81,7 @@ pub async fn list_enabled_protocols(
 pub async fn get_protocol(
     State(db): State<DbPool>,
     Path(id): Path<i64>,
-) -> ApiResult<Json<ApiResponse<models::Protocol>>> {
+) -> ApiResult<Json<ApiResponse<params::Protocol>>> {
     let model = Protocol::find_by_id(id)
         .one(&db)
         .await?
@@ -93,7 +94,7 @@ pub async fn get_protocol(
 pub async fn get_protocol_by_code(
     State(db): State<DbPool>,
     Path(code): Path<String>,
-) -> ApiResult<Json<ApiResponse<models::Protocol>>> {
+) -> ApiResult<Json<ApiResponse<params::Protocol>>> {
     let model = Protocol::find()
         .filter(protocol::Column::Code.eq(&code))
         .one(&db)
@@ -107,7 +108,8 @@ pub async fn get_protocol_by_code(
 pub async fn create_protocol(
     State(db): State<DbPool>,
     Validated(Json(req)): Validated<Json<CreateProtocolRequest>>,
-) -> ApiResult<Json<ApiResponse<models::Protocol>>> {
+) -> ApiResult<Json<ApiResponse<params::Protocol>>> {
+    info!("创建协议参数:{:?}", req);
     // 检查 code 是否已存在
     let existing = Protocol::find()
         .filter(protocol::Column::Code.eq(&req.code))
@@ -132,6 +134,7 @@ pub async fn create_protocol(
         code: Set(req.code),
         name: Set(req.name),
         transport: Set(req.transport),
+        trans_type: Set(req.trans_type),
         enabled: Set(enabled),
         definition: Set(definition_json),
         ..Default::default()
@@ -147,7 +150,7 @@ pub async fn update_protocol(
     State(db): State<DbPool>,
     Path(id): Path<i64>,
     Validated(Json(req)): Validated<Json<UpdateProtocolRequest>>,
-) -> ApiResult<Json<ApiResponse<models::Protocol>>> {
+) -> ApiResult<Json<ApiResponse<params::Protocol>>> {
     // 检查协议是否存在
     let existing = Protocol::find_by_id(id)
         .one(&db)
@@ -167,6 +170,10 @@ pub async fn update_protocol(
 
     if let Some(enabled) = req.enabled {
         active_model.enabled = Set(enabled);
+    }
+
+    if let Some(trans_type) = req.trans_type {
+        active_model.trans_type = Set(trans_type);
     }
 
     if let Some(definition) = req.definition {

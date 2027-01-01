@@ -22,7 +22,7 @@ const ProtocolList = () => {
 
     const [pageSize, setPageSize] = useState(20);
     const [keyword, setKeyword] = useState('');
-    const [transport, setTransport] = useState<'tcp' | 'mqtt' | undefined>();
+    const [transType, setTransType] = useState<string | undefined>();
     const [enabledFilter, setEnabledFilter] = useState<boolean | undefined>();
 
     // 加载协议列表
@@ -33,7 +33,7 @@ const ProtocolList = () => {
                 page,
                 page_size: pageSize,
                 keyword: keyword || undefined,
-                transport,
+                trans_type: transType,
                 enabled: enabledFilter,
             });
             setData(response.data);
@@ -48,7 +48,7 @@ const ProtocolList = () => {
     // 初始加载
     useEffect(() => {
         loadProtocols().then();
-    }, [page, pageSize, transport, enabledFilter]);
+    }, [page, pageSize, transType, enabledFilter]);
 
     // 搜索
     const handleSearch = () => {
@@ -97,14 +97,27 @@ const ProtocolList = () => {
             ellipsis: true,
         },
         {
-            title: '传输方式',
+            title: '端口号',
             dataIndex: 'transport',
             width: 100,
-            render: (transports: string) => (
-                <Tag color={transports === 'tcp' ? 'blue' : 'green'}>
-                    {transports.toUpperCase()}
-                </Tag>
-            ),
+            render: (port: number) => <span>{port}</span>,
+        },
+        {
+            title: '传输类型',
+            dataIndex: 'trans_type',
+            width: 100,
+            render: (transType: string) => {
+                const colorMap: Record<string, string> = {
+                    tcp: 'blue',
+                    udp: 'cyan',
+                    mqtt: 'green',
+                };
+                return (
+                    <Tag color={colorMap[transType] || 'default'}>
+                        {transType.toUpperCase()}
+                    </Tag>
+                );
+            },
         },
         {
             title: '状态',
@@ -168,13 +181,14 @@ const ProtocolList = () => {
                     allowClear
                 />
                 <Select
-                    placeholder="传输方式"
-                    value={transport}
-                    onChange={setTransport}
+                    placeholder="传输类型"
+                    value={transType}
+                    onChange={setTransType}
                     style={{ width: 120 }}
                     allowClear
                 >
                     <Select.Option value="tcp">TCP</Select.Option>
+                    <Select.Option value="udp">UDP</Select.Option>
                     <Select.Option value="mqtt">MQTT</Select.Option>
                 </Select>
                 <Select

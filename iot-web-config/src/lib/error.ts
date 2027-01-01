@@ -50,7 +50,7 @@ export class HttpError extends Error {
 
 /**
  * 获取错误消息
- * @param status 错误状态码
+ * @params status 错误状态码
  * @returns 错误消息
  */
 const getErrorMessage = (status: number): string => {
@@ -59,7 +59,7 @@ const getErrorMessage = (status: number): string => {
 
 /**
  * 处理 Axios 错误
- * @param error Axios 错误对象
+ * @params error Axios 错误对象
  * @returns HttpError
  */
 export function handleAxiosError(error: AxiosError<ErrorResponse>): never {
@@ -113,7 +113,7 @@ export const showErrorMessage: ShowErrorFunction = defaultShowError;
 
 /**
  * 设置错误显示函数
- * @param fn 错误显示函数
+ * @params fn 错误显示函数
  */
 // export function setErrorHandler(fn: ShowErrorFunction) {
 //     showErrorMessage = fn;
@@ -121,8 +121,8 @@ export const showErrorMessage: ShowErrorFunction = defaultShowError;
 
 /**
  * 显示错误消息
- * @param error 错误对象
- * @param showMessage 是否显示错误消息
+ * @params error 错误对象
+ * @params showMessage 是否显示错误消息
  */
 export function showError(error: HttpError, showMessage: boolean = true): void {
     if (showMessage) {
@@ -135,7 +135,7 @@ export function showError(error: HttpError, showMessage: boolean = true): void {
 
 /**
  * 判断是否为 HttpError 类型
- * @param error 错误对象
+ * @params error 错误对象
  * @returns 是否为 HttpError 类型
  */
 export const isHttpError = (error: unknown): error is HttpError => {
@@ -144,9 +144,9 @@ export const isHttpError = (error: unknown): error is HttpError => {
 
 /**
  * 创建 HttpError 实例
- * @param message 错误消息
- * @param code 错误代码
- * @param options 额外选项
+ * @params message 错误消息
+ * @params code 错误代码
+ * @params options 额外选项
  * @returns HttpError 实例
  */
 export const createHttpError = (

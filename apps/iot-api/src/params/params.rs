@@ -10,7 +10,9 @@ pub struct Protocol {
     pub id: i64,
     pub code: String,
     pub name: String,
-    pub transport: String,
+    /// 传输端口
+    pub transport: i32,
+    pub trans_type: String,
     pub enabled: bool,
     pub definition: ProtocolDefinition,
     pub created_at: chrono::DateTime<chrono::Utc>,
@@ -24,8 +26,19 @@ impl From<protocol::Model> for Protocol {
             code: model.code,
             name: model.name,
             transport: model.transport,
+            trans_type: model.trans_type,
             enabled: model.enabled,
-            definition: serde_json::from_value(model.definition).unwrap_or_default(),
+            // 反序列化失败时使用默认值，并记录警告
+            definition: serde_json::from_value(model.definition.clone())
+                .map_err(|e| {
+                    tracing::warn!(
+                        "Failed to deserialize protocol definition for id {}: {}, using default",
+                        model.id,
+                        e
+                    );
+                    e
+                })
+                .unwrap_or_default(),
             created_at: model.created_at,
             updated_at: model.updated_at,
         }
@@ -41,8 +54,12 @@ pub struct CreateProtocolRequest {
     #[validate(length(min = 1, max = 128))]
     pub name: String,
 
-    #[validate(length(min = 2, max = 10))]
-    pub transport: String,
+    /// 传输端口号
+    #[validate(range(min = 1, max = 65535))]
+    pub transport: i32,
+
+    #[validate(length(min = 1, max = 16))]
+    pub trans_type: String,
 
     pub enabled: Option<bool>,
 
@@ -56,8 +73,12 @@ pub struct UpdateProtocolRequest {
     #[validate(length(min = 1, max = 128))]
     pub name: Option<String>,
 
-    #[validate(length(min = 2, max = 10))]
-    pub transport: Option<String>,
+    /// 传输端口号
+    #[validate(range(min = 1, max = 65535))]
+    pub transport: Option<i32>,
+
+    #[validate(length(min = 1, max = 16))]
+    pub trans_type: Option<String>,
 
     pub enabled: Option<bool>,
 
@@ -69,7 +90,7 @@ pub struct UpdateProtocolRequest {
 #[derive(Debug, Deserialize, Validate)]
 pub struct ProtocolQuery {
     pub enabled: Option<bool>,
-    pub transport: Option<String>,
+    pub trans_type: Option<String>,
 
     #[validate(range(min = 1))]
     pub page: Option<i64>,

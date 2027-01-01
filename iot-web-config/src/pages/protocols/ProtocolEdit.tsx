@@ -11,7 +11,6 @@ import {
     InputNumber,
     Collapse,
     Spin,
-    Divider,
 } from 'antd';
 import { SaveOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { useState, useEffect } from 'react';
@@ -20,12 +19,17 @@ import FieldEditor from '@/components/protocol/field-editor';
 import ByteReplaceEditor from '@/components/protocol/ByteReplaceEditor';
 import { protocolApi } from '@/api/protocolApi';
 
+interface ByteReplaceRule {
+    from: string;
+    to: string;
+    description?: string;
+}
+
 const ProtocolEdit = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const isCreate = !id;
     const [form] = Form.useForm();
-    const [transport, setTransport] = useState<'tcp' | 'mqtt'>('tcp');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -41,16 +45,40 @@ const ProtocolEdit = () => {
         try {
             const protocol = await protocolApi.get(protocolId);
 
+            // 将 rules 字符串数组转换为 ByteReplaceRule 数组
+            let byteReplaceRules: ByteReplaceRule[] = [];
+            if (protocol.definition.rules) {
+                byteReplaceRules = protocol.definition.rules.map((rule) => {
+                    // 格式: "7D5E->7E" 或 "7D5E->7E:反转义"
+                    const parts = rule.split(':');
+                    const replaceStr = parts[0];
+                    const description = parts[1] || '';
+
+                    const [from, to] = replaceStr.split('->');
+                    return {
+                        from: from?.trim() || '',
+                        to: to?.trim() || '',
+                        description: description.trim(),
+                    };
+                }).filter(rule => rule.from && rule.to); // 过滤无效规则
+            }
+
             // 设置表单值
             form.setFieldsValue({
                 code: protocol.code,
                 name: protocol.name,
                 transport: protocol.transport,
+                trans_type: protocol.trans_type,
                 enabled: protocol.enabled,
-                ...protocol.definition,
+                frame: protocol.definition.frame,
+                checksum: protocol.definition.checksum,
+                kafka_topic: protocol.definition.kafka_topic,
+                rules: byteReplaceRules, // 使用转换后的格式
+                // 将 replies 对象转换为 JSON 字符串
+                replies: protocol.definition.replies
+                    ? JSON.stringify(protocol.definition.replies, null, 2)
+                    : '',
             });
-
-            setTransport(protocol.transport);
         } catch (error: any) {
             await message.error(`加载协议失败: ${error.message || '未知错误'}`);
         } finally {
@@ -63,21 +91,43 @@ const ProtocolEdit = () => {
             setSaving(true);
             const values = await form.validateFields();
 
+            // 处理 rules：将 ByteReplaceRule 数组转换为字符串数组
+            let rules: string[] = [];
+            if (values.rules && Array.isArray(values.rules)) {
+                rules = values.rules.map((rule: ByteReplaceRule) => {
+                    // 格式: "7D5E->7E" 或 "7D5E->7E:反转义"
+                    let ruleStr = `${rule.from}->${rule.to}`;
+                    if (rule.description) {
+                        ruleStr += `:${rule.description}`;
+                    }
+                    return ruleStr;
+                });
+            }
+
+            // 处理 replies：将 JSON 字符串转换为对象
+            let replies: Record<string, any> = {};
+            if (values.replies && typeof values.replies === 'string') {
+                try {
+                    replies = JSON.parse(values.replies);
+                } catch (e) {
+                    await message.error('回复消息定义 JSON 格式错误');
+                    return;
+                }
+            }
+
             // 构造协议数据
             const protocolData = {
                 code: values.code,
                 name: values.name,
                 transport: values.transport,
+                trans_type: values.trans_type,
                 enabled: values.enabled,
                 definition: {
-                    transport: buildTransportConfig(values),
                     frame: values.frame || [],
-                    identity: values.identity || {},
-                    checksum: values.checksum,
+                    checksum: values.checksum?.algo ? values.checksum : undefined,
                     kafka_topic: values.kafka_topic,
-                    byte_replace_rules: values.byte_replace_rules,
-                    replies: {},
-                    rules: [],
+                    rules: rules.length > 0 ? rules : undefined,
+                    replies: Object.keys(replies).length > 0 ? replies : undefined,
                 },
             };
 
@@ -102,23 +152,6 @@ const ProtocolEdit = () => {
     const handleSaveAndExit = async () => {
         await handleSave();
         navigate('/protocols/protocols-list');
-    };
-
-    const buildTransportConfig = (values: any) => {
-        if (values.transport === 'tcp') {
-            return {
-                type: 'tcp',
-                port: values.tcp_port || 9001,
-                framing: values.framing || { mode: 'fixed', length: 32 },
-                idle_timeout_secs: values.tcp_idle_timeout || 300,
-            };
-        }
-        return {
-            type: 'mqtt',
-            subscribe: values.mqtt_subscribe,
-            qos: values.mqtt_qos || 1,
-            payload: 'binary',
-        };
     };
 
     const handleExport = () => {
@@ -197,10 +230,9 @@ const ProtocolEdit = () => {
                         form={form}
                         layout="vertical"
                         initialValues={{
-                            transport: 'tcp',
+                            transport: 9001,
+                            trans_type: 'tcp',
                             enabled: true,
-                            tcp_port: 9001,
-                            tcp_idle_timeout: 300,
                         }}
                     >
                         <Card className="mb-4" style={{ padding: '12px 16px' }}>
@@ -231,13 +263,28 @@ const ProtocolEdit = () => {
                                 </Form.Item>
 
                                 <Form.Item
-                                    label="传输方式"
+                                    label="传输端口"
                                     name="transport"
-                                    rules={[{ required: true }]}
+                                    rules={[{ required: true, message: '请输入端口号' }]}
                                     className="mb-0"
                                 >
-                                    <Select onChange={(value) => setTransport(value)}>
+                                    <InputNumber
+                                        min={1}
+                                        max={65535}
+                                        style={{ width: '100%' }}
+                                        placeholder="9001"
+                                    />
+                                </Form.Item>
+
+                                <Form.Item
+                                    label="传输类型"
+                                    name="trans_type"
+                                    rules={[{ required: true, message: '请选择传输类型' }]}
+                                    className="mb-0"
+                                >
+                                    <Select>
                                         <Select.Option value="tcp">TCP</Select.Option>
+                                        <Select.Option value="udp">UDP</Select.Option>
                                         <Select.Option value="mqtt">MQTT</Select.Option>
                                     </Select>
                                 </Form.Item>
@@ -254,94 +301,9 @@ const ProtocolEdit = () => {
                         </Card>
 
                         <Card className="mb-4" style={{ padding: '12px 16px' }}>
-                            {transport === 'tcp' ? (
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Form.Item
-                                        label="监听端口"
-                                        name="tcp_port"
-                                        rules={[{ required: true, message: '请输入端口号' }]}
-                                        className="mb-0"
-                                    >
-                                        <InputNumber
-                                            min={1}
-                                            max={65535}
-                                            style={{ width: '100%' }}
-                                            placeholder="9001"
-                                        />
-                                    </Form.Item>
-
-                                    <Form.Item
-                                        label="空闲超时（秒）"
-                                        name="tcp_idle_timeout"
-                                        tooltip="连接空闲超过此时间将断开"
-                                        className="mb-0"
-                                    >
-                                        <InputNumber
-                                            min={0}
-                                            style={{ width: '100%' }}
-                                            placeholder="300"
-                                        />
-                                    </Form.Item>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Form.Item
-                                        label="订阅主题"
-                                        name="mqtt_subscribe"
-                                        rules={[{ required: true, message: '请输入订阅主题' }]}
-                                        className="mb-0"
-                                    >
-                                        <Input placeholder="device/+/up" />
-                                    </Form.Item>
-
-                                    <Form.Item label="QoS" name="mqtt_qos" className="mb-0">
-                                        <Select>
-                                            <Select.Option value={0}>0 - 至多一次</Select.Option>
-                                            <Select.Option value={1}>1 - 至少一次</Select.Option>
-                                            <Select.Option value={2}>2 - 恰好一次</Select.Option>
-                                        </Select>
-                                    </Form.Item>
-                                </div>
-                            )}
-                        </Card>
-
-                        <Card className="mb-4" style={{ padding: '12px 16px' }}>
                             <Form.Item name="frame" className="mb-0">
                                 <FieldEditor />
                             </Form.Item>
-                        </Card>
-
-                        {/* 身份字段映射 */}
-                        <Card
-                            className="mb-4"
-                            style={{ padding: '12px 16px' }}
-                            title="身份字段映射"
-                        >
-                            <div className="grid grid-cols-2 gap-3">
-                                <Form.Item
-                                    label="设备 ID 字段"
-                                    name={['identity', 'device_id']}
-                                    rules={[{ required: true, message: '请输入设备 ID 字段路径' }]}
-                                    tooltip="从解码结果中提取设备 ID 的字段路径，如：device_id 或 src_addr"
-                                    className="mb-0"
-                                >
-                                    <Input placeholder="device_id" />
-                                </Form.Item>
-
-                                <Form.Item
-                                    label="流水号字段"
-                                    name={['identity', 'seq']}
-                                    rules={[{ required: true, message: '请输入流水号字段路径' }]}
-                                    tooltip="从解码结果中提取流水号的字段路径，如：seq"
-                                    className="mb-0"
-                                >
-                                    <Input placeholder="seq" />
-                                </Form.Item>
-                            </div>
-                            <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded text-xs text-gray-600 dark:text-gray-400">
-                                💡 <strong>消息路由字段</strong>
-                                ：在上方字段定义中，编辑字段时勾选&#34;命令字字段&#34;或&#34;消息类型字段&#34;来标记用于消息路由的字段
-                            </div>
                         </Card>
 
                         <Card style={{ padding: '8px 16px' }}>
@@ -354,24 +316,39 @@ const ProtocolEdit = () => {
                                             <span className="text-base font-medium">高级配置</span>
                                         ),
                                         children: (
-                                            <div className="pt-1">
-                                                <div className="mb-2">
-                                                    <h4 className="text-sm font-medium mb-1 text-gray-600 dark:text-gray-400">
-                                                        字节替换规则
+                                            <div className="pt-1 space-y-4">
+                                                {/* 校验和配置 */}
+                                                <div>
+                                                    <h4 className="text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
+                                                        校验和配置
                                                     </h4>
                                                     <Form.Item
-                                                        name="byte_replace_rules"
+                                                        label="校验算法"
+                                                        name={['checksum', 'algo']}
+                                                        tooltip="选择校验和算法，留空表示不使用校验"
                                                         className="mb-0"
                                                     >
-                                                        <ByteReplaceEditor />
+                                                        <Select
+                                                            placeholder="选择算法"
+                                                            allowClear
+                                                        >
+                                                            <Select.Option value="xor">
+                                                                XOR
+                                                            </Select.Option>
+                                                            <Select.Option value="sum">
+                                                                SUM
+                                                            </Select.Option>
+                                                            <Select.Option value="crc16">
+                                                                CRC16
+                                                            </Select.Option>
+                                                        </Select>
                                                     </Form.Item>
                                                 </div>
 
-                                                <Divider className="my-2" />
-
+                                                {/* Kafka 主题 */}
                                                 <div>
-                                                    <h4 className="text-sm font-medium mb-1 text-gray-600 dark:text-gray-400">
-                                                        其他配置
+                                                    <h4 className="text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
+                                                        Kafka 配置
                                                     </h4>
                                                     <Form.Item
                                                         label="Kafka Topic"
@@ -380,6 +357,37 @@ const ProtocolEdit = () => {
                                                         className="mb-0"
                                                     >
                                                         <Input placeholder="iot.up.custom_topic" />
+                                                    </Form.Item>
+                                                </div>
+
+                                                {/* 字节替换规则 */}
+                                                <div>
+                                                    <h4 className="text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
+                                                        字节替换规则
+                                                    </h4>
+                                                    <Form.Item
+                                                        name="rules"
+                                                        tooltip="用于协议转义处理，例如 7D5E -> 7E"
+                                                        className="mb-0"
+                                                    >
+                                                        <ByteReplaceEditor />
+                                                    </Form.Item>
+                                                </div>
+
+                                                {/* 回复消息定义 */}
+                                                <div>
+                                                    <h4 className="text-sm font-medium mb-2 text-gray-600 dark:text-gray-400">
+                                                        回复消息定义
+                                                    </h4>
+                                                    <Form.Item
+                                                        name="replies"
+                                                        tooltip="JSON 格式的回复消息定义"
+                                                        className="mb-0"
+                                                    >
+                                                        <Input.TextArea
+                                                            rows={4}
+                                                            placeholder='{"ack": {...}, "nack": {...}}'
+                                                        />
                                                     </Form.Item>
                                                 </div>
                                             </div>

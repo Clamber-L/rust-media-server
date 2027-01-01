@@ -1,16 +1,16 @@
 mod config;
-mod db;
 mod entities;
 mod handlers;
-mod models;
+mod params;
 mod routes;
 mod types;
+mod responses;
 
 use anyhow::Result;
 use axum::{middleware, Router};
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
-use iot_web_core::{logger_subscribe, request_logger};
+use iot_web_core::{db, logger_subscribe, request_logger};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -26,10 +26,6 @@ async fn main() -> Result<()> {
     // 初始化数据库连接池
     let pool = db::create_pool(&config.database.url).await?;
     tracing::info!("Database connection pool created");
-
-    // 运行数据库迁移
-    db::run_migrations(&pool).await?;
-    tracing::info!("Database migrations completed");
 
     // 配置 CORS
     let cors = CorsLayer::new()

@@ -73,8 +73,8 @@ interface UseApiOptions<T> {
 
 /**
  * 通用API请求Hook
- * @param config 请求配置
- * @param options Hook选项
+ * @params config 请求配置
+ * @params options Hook选项
  * @returns API状态和执行函数
  */
 export function useApi<T = any>(
@@ -290,8 +290,8 @@ export function useApi<T = any>(
 
 /**
  * 分页数据Hook
- * @param config 请求配置
- * @param options Hook选项
+ * @params config 请求配置
+ * @params options Hook选项
  * @returns 分页状态和操作函数
  */
 export function usePagination<T = any>(
@@ -368,8 +368,8 @@ export function usePagination<T = any>(
 
 /**
  * 表单提交Hook
- * @param config 请求配置
- * @param options Hook选项
+ * @params config 请求配置
+ * @params options Hook选项
  * @returns 提交状态和函数
  */
 export function useSubmit<T = any, P = any>(

@@ -1,4 +1,5 @@
 import { Modal, Form, Input, Select, InputNumber, Switch, Collapse } from 'antd';
+
 import { FIELD_TYPES } from './constants';
 
 interface FieldFormModalProps {
@@ -46,7 +47,7 @@ const FieldFormModal: React.FC<FieldFormModalProps> = ({
                         name="title"
                         rules={[{ required: true, message: '请输入字段名称' }]}
                     >
-                        <Input placeholder="设备编号" />
+                        <Input placeholder="字段名称" />
                     </Form.Item>
                     <Form.Item
                         label="字段标识"
@@ -129,21 +130,41 @@ const FieldFormModal: React.FC<FieldFormModalProps> = ({
                     </Form.Item>
                 )}
 
-                {/* 标记（一行4个）*/}
+                {/* 标记（一行4个） */}
                 {!isComposite && !isChecksum && (
                     <div className="grid grid-cols-4 gap-4">
-                        <Form.Item label="参与校验和" name="is_check_sum" valuePropName="checked" className="mb-0">
+                        <Form.Item
+                            label="参与校验和"
+                            name="is_check_sum"
+                            valuePropName="checked"
+                            className="mb-0"
+                        >
                             <Switch />
                         </Form.Item>
-                        <Form.Item label="参与长度" name="is_length_sum" valuePropName="checked" className="mb-0">
+                        <Form.Item
+                            label="参与长度"
+                            name="is_length_sum"
+                            valuePropName="checked"
+                            className="mb-0"
+                        >
                             <Switch />
                         </Form.Item>
                         {showRoutingFlags && (
                             <>
-                                <Form.Item label="命令字字段" name="is_cmd_field" valuePropName="checked" className="mb-0">
+                                <Form.Item
+                                    label="命令字字段"
+                                    name="is_cmd_field"
+                                    valuePropName="checked"
+                                    className="mb-0"
+                                >
                                     <Switch />
                                 </Form.Item>
-                                <Form.Item label="消息类型字段" name="is_msg_type_field" valuePropName="checked" className="mb-0">
+                                <Form.Item
+                                    label="消息类型字段"
+                                    name="is_msg_type_field"
+                                    valuePropName="checked"
+                                    className="mb-0"
+                                >
                                     <Switch />
                                 </Form.Item>
                             </>
@@ -162,10 +183,17 @@ const FieldFormModal: React.FC<FieldFormModalProps> = ({
                                 children: (
                                     <div className="grid grid-cols-3 gap-4">
                                         <Form.Item label="缩放系数" name="scale">
-                                            <InputNumber step={0.01} style={{ width: '100%' }} placeholder="0.1" />
+                                            <InputNumber
+                                                step={0.01}
+                                                style={{ width: '100%' }}
+                                                placeholder="0.1"
+                                            />
                                         </Form.Item>
                                         <Form.Item label="偏移量" name="offset">
-                                            <InputNumber style={{ width: '100%' }} placeholder="-40" />
+                                            <InputNumber
+                                                style={{ width: '100%' }}
+                                                placeholder="-40"
+                                            />
                                         </Form.Item>
                                         <Form.Item label="单位" name="unit">
                                             <Input placeholder="°C" />
